@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(go run *)"
+      "Bash(go run *)",
+      "Skill(artifact-design)",
+      "Bash(grep -c '^```' TECHNICS.md)"
     ]
   }
 }
