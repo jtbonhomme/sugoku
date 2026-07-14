@@ -23,7 +23,7 @@ func main() {
 	flag.IntVar(&speed, "s", 1, "speed in ms per step (default is 1)")
 	flag.BoolVar(&noCandidates, "n", false, "do not display candidates (default is false)")
 	flag.BoolVar(&headless, "headless", false, "skip graphical window, run in CLI mode (default is false)")
-	flag.IntVar(&limit, "limit", 7, "maximum technique level to use, 1-7 (default is 7)")
+	flag.IntVar(&limit, "limit", 12, "maximum technique level to use, 1-12 (default is 12)")
 	flag.Parse()
 
 	grid := sudoku.NewFromFile(filename)

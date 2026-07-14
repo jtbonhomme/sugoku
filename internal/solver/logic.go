@@ -18,6 +18,11 @@ const (
 	techMultipleLines   = "Medium Technique 5 - Multiple Lines"
 	techNakedPairs      = "Advanced Technique 6 - Naked Pairs/Triples"
 	techHiddenPairs     = "Advanced Technique 7 - Hidden Pairs/Triples"
+	techXWing          = "Master Technique 8 - X-Wing"
+	techSwordfish      = "Master Technique 9 - Swordfish"
+	techForcingChains  = "Master Technique 10 - Forcing Chains"
+	techNishio         = "Samurai Technique 11 - Nishio"
+	techGuessing       = "Samurai Technique 12 - Guessing"
 )
 
 var techOrder = []string{
@@ -28,6 +33,11 @@ var techOrder = []string{
 	techMultipleLines,
 	techNakedPairs,
 	techHiddenPairs,
+	techXWing,
+	techSwordfish,
+	techForcingChains,
+	techNishio,
+	techGuessing,
 }
 
 type cell struct{ row, col int }
@@ -35,24 +45,25 @@ type cell struct{ row, col int }
 // logicSolver maintient un ensemble de candidats séparé de la grille pour permettre
 // les éliminations sans modifier les valeurs. L'état de la grille est la source de vérité.
 type logicSolver struct {
-	grid         *sudoku.Grid
-	cands        [sudoku.Dim][sudoku.Dim][sudoku.Dim + 1]bool // cands[r][c][v] vrai si v (1-9) est candidat
-	speed        int
-	noCandidates bool
-	limit        int            // niveau maximum de technique autorisé (1-7)
-	fills        map[string]int // cellules remplies par technique
-	elims        map[string]int // candidats éliminés par technique
-	dead         bool
+	grid          *sudoku.Grid
+	cands         [sudoku.Dim][sudoku.Dim][sudoku.Dim + 1]bool // cands[r][c][v] vrai si v (1-9) est candidat
+	speed         int
+	noCandidates  bool
+	limit         int            // niveau maximum de technique autorisé (1-12)
+	fills         map[string]int // cellules remplies par technique
+	elims         map[string]int // candidats éliminés par technique
+	dead          bool
+	suppressStats bool           // vrai pour les solveurs clonés (Guessing)
 }
 
 // SolveWithLogic résout la grille par déduction logique pure.
-// limit indique le niveau maximum de technique à utiliser (1-7, 7 = toutes).
+// limit indique le niveau maximum de technique à utiliser (1-12, 12 = toutes).
 func SolveWithLogic(grid *sudoku.Grid, speed int, noCandidates bool, limit int) bool {
 	if limit < 1 {
 		limit = 1
 	}
-	if limit > 7 {
-		limit = 7
+	if limit > 12 {
+		limit = 12
 	}
 	s := &logicSolver{
 		grid:         grid,
@@ -285,7 +296,13 @@ func (s *logicSolver) printStats() {
 func (s *logicSolver) solve() bool {
 	s.initCandidates()
 	s.sync()
+	return s.solveLoop()
+}
 
+// solveLoop exécute la boucle principale sans réinitialiser les candidats.
+// Appelé directement par les solveurs clonés (Guessing) dont les candidats
+// ont déjà été initialisés et copiés depuis le solveur parent.
+func (s *logicSolver) solveLoop() bool {
 	for {
 		time.Sleep(time.Millisecond * time.Duration(s.speed))
 
@@ -293,7 +310,9 @@ func (s *logicSolver) solve() bool {
 			break
 		}
 		if s.grid.IsComplete() {
-			s.printStats()
+			if !s.suppressStats {
+				s.printStats()
+			}
 			return true
 		}
 
@@ -367,17 +386,71 @@ func (s *logicSolver) solve() bool {
 			}
 		}
 
-		log.Printf("deadend: no technique at level ≤ %d made progress, %d cells remain empty",
-			s.limit, s.countEmpty())
-		if s.limit < 7 {
-			log.Printf("hint: try increasing the technique limit (current: %d, max: 7)", s.limit)
-		} else {
-			log.Printf("this puzzle requires techniques beyond naked/hidden pairs/triples (e.g. backtracking)")
+		if s.limit >= 8 {
+			if s.applyXWing() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		if s.limit >= 9 {
+			if s.applySwordfish() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		if s.limit >= 10 {
+			if s.applyForcingChains() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		if s.limit >= 11 {
+			if s.applyNishio() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		if s.limit >= 12 {
+			if s.applyGuessing() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		if !s.suppressStats {
+			log.Printf("deadend: no technique at level ≤ %d made progress, %d cells remain empty",
+				s.limit, s.countEmpty())
+			if s.limit < 12 {
+				log.Printf("hint: try increasing the technique limit (current: %d, max: 12)", s.limit)
+			} else {
+				log.Printf("this puzzle cannot be solved by any of the implemented techniques; consider using backtracking")
+			}
 		}
 		break
 	}
 
-	s.printStats()
+	if !s.suppressStats {
+		s.printStats()
+	}
 	return s.grid.IsComplete()
 }
 

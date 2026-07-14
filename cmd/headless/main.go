@@ -18,7 +18,7 @@ func main() {
 	flag.StringVar(&filename, "f", "_examples/empty.json", "initial grid (default is _examples/empty.json)")
 	flag.IntVar(&speed, "s", 0, "speed in ms per step (default is 0)")
 	flag.BoolVar(&useLogic, "logic", false, "use logic solver instead of backtracking (default is false)")
-	flag.IntVar(&limit, "limit", 7, "maximum technique level for logic solver, 1-7 (default is 7)")
+	flag.IntVar(&limit, "limit", 12, "maximum technique level for logic solver, 1-12 (default is 12)")
 	flag.Parse()
 
 	grid := sudoku.NewFromFile(filename)
