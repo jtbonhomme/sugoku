@@ -39,16 +39,26 @@ type logicSolver struct {
 	cands        [sudoku.Dim][sudoku.Dim][sudoku.Dim + 1]bool // cands[r][c][v] vrai si v (1-9) est candidat
 	speed        int
 	noCandidates bool
+	limit        int            // niveau maximum de technique autorisé (1-7)
 	fills        map[string]int // cellules remplies par technique
 	elims        map[string]int // candidats éliminés par technique
 	dead         bool
 }
 
-func SolveWithLogic(grid *sudoku.Grid, speed int, noCandidates bool) bool {
+// SolveWithLogic résout la grille par déduction logique pure.
+// limit indique le niveau maximum de technique à utiliser (1-7, 7 = toutes).
+func SolveWithLogic(grid *sudoku.Grid, speed int, noCandidates bool, limit int) bool {
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > 7 {
+		limit = 7
+	}
 	s := &logicSolver{
 		grid:         grid,
 		speed:        speed,
 		noCandidates: noCandidates,
+		limit:        limit,
 		fills:        make(map[string]int),
 		elims:        make(map[string]int),
 	}
@@ -287,64 +297,83 @@ func (s *logicSolver) solve() bool {
 			return true
 		}
 
-		if s.applySingleCandidate() {
-			s.sync()
-			continue
-		}
-		if s.dead {
-			break
-		}
-
-		if s.applySinglePosition() {
-			s.sync()
-			continue
-		}
-		if s.dead {
-			break
+		if s.limit >= 2 {
+			if s.applySingleCandidate() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
 		}
 
-		if s.applyCandidateLines() {
-			s.sync()
-			continue
-		}
-		if s.dead {
-			break
-		}
-
-		if s.applyDoublePairs() {
-			s.sync()
-			continue
-		}
-		if s.dead {
-			break
+		if s.limit >= 1 {
+			if s.applySinglePosition() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
 		}
 
-		if s.applyMultipleLines() {
-			s.sync()
-			continue
-		}
-		if s.dead {
-			break
-		}
-
-		if s.applyNakedPairsTriples() {
-			s.sync()
-			continue
-		}
-		if s.dead {
-			break
+		if s.limit >= 3 {
+			if s.applyCandidateLines() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
 		}
 
-		if s.applyHiddenPairsTriples() {
-			s.sync()
-			continue
-		}
-		if s.dead {
-			break
+		if s.limit >= 4 {
+			if s.applyDoublePairs() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
 		}
 
-		log.Printf("deadend: no technique made progress, %d cells remain empty", s.countEmpty())
-		log.Printf("this puzzle requires techniques beyond naked/hidden pairs/triples (e.g. backtracking)")
+		if s.limit >= 5 {
+			if s.applyMultipleLines() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		if s.limit >= 6 {
+			if s.applyNakedPairsTriples() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		if s.limit >= 7 {
+			if s.applyHiddenPairsTriples() {
+				s.sync()
+				continue
+			}
+			if s.dead {
+				break
+			}
+		}
+
+		log.Printf("deadend: no technique at level ≤ %d made progress, %d cells remain empty",
+			s.limit, s.countEmpty())
+		if s.limit < 7 {
+			log.Printf("hint: try increasing the technique limit (current: %d, max: 7)", s.limit)
+		} else {
+			log.Printf("this puzzle requires techniques beyond naked/hidden pairs/triples (e.g. backtracking)")
+		}
 		break
 	}
 

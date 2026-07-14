@@ -13,10 +13,12 @@ func main() {
 	var speed int
 	var filename string
 	var useLogic bool
+	var limit int
 
 	flag.StringVar(&filename, "f", "_examples/empty.json", "initial grid (default is _examples/empty.json)")
 	flag.IntVar(&speed, "s", 0, "speed in ms per step (default is 0)")
 	flag.BoolVar(&useLogic, "logic", false, "use logic solver instead of backtracking (default is false)")
+	flag.IntVar(&limit, "limit", 7, "maximum technique level for logic solver, 1-7 (default is 7)")
 	flag.Parse()
 
 	grid := sudoku.NewFromFile(filename)
@@ -26,7 +28,7 @@ func main() {
 
 	if useLogic {
 		log.Println("start logic sudoku solver (headless)")
-		solved = solver.SolveWithLogic(grid, speed, true)
+		solved = solver.SolveWithLogic(grid, speed, true, limit)
 	} else {
 		log.Println("start backtracking sudoku solver (headless)")
 		solver.SolveWithBacktracking(0, grid, speed, true)
